@@ -137,12 +137,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           type="button"
           onClick={onToggleTheme}
           title="Ubah Suasana Siang / Malam"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-mono font-medium bg-white/75 dark:bg-[#0b1221]/65 border border-white/65 dark:border-white/15 text-slate-900 dark:text-slate-100 backdrop-blur-md hover:border-sky-500/60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          aria-label="Ubah Suasana Siang / Malam"
+          className="inline-flex items-center justify-center w-[34px] h-[34px] rounded-md bg-white/75 dark:bg-[#0b1221]/65 border border-white/65 dark:border-white/15 text-slate-900 dark:text-slate-100 backdrop-blur-md hover:border-sky-500/60 transition-colors cursor-pointer shrink-0"
         >
-          <Sun className="w-3.5 h-3.5 block dark:hidden text-amber-500" />
-          <Moon className="w-3.5 h-3.5 hidden dark:block text-sky-400" />
-          <span className="dark:hidden">Day Mode</span>
-          <span className="hidden dark:inline">Night Mode</span>
+          <Sun className="w-4 h-4 block dark:hidden text-amber-500" />
+          <Moon className="w-4 h-4 hidden dark:block text-sky-400" />
         </button>
       </header>
 
