@@ -1024,24 +1024,51 @@ export function parseAwsPayload(
   };
 }
 
-async function fetchJsonWithTimeout(url: string, timeoutMs = 6500): Promise<unknown> {
+const AWS_PROXY_TIMEOUT_MS = 8000;
+
+async function fetchJsonWithTimeout(
+  url: string,
+  timeoutMs = AWS_PROXY_TIMEOUT_MS,
+): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
+    if (!text.trim()) throw new Error('Respons kosong');
     return JSON.parse(text);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error(`Timeout ${Math.round(timeoutMs / 1000)} dtk`);
+    }
+    if (err instanceof SyntaxError) {
+      throw new Error('Respons bukan JSON valid');
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function isUsableAwsJsonPayload(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  if (Array.isArray(payload)) return payload.length > 0;
+  const keys = Object.keys(payload as Record<string, unknown>);
+  if (keys.length === 0) return false;
+  // Reject bare error wrappers returned with HTTP 200 by some CORS proxies
+  const lowerKeys = keys.map((k) => k.toLowerCase());
+  const onlyErrorLike = lowerKeys.every((k) =>
+    ['error', 'message', 'status', 'code', 'details'].includes(k),
+  );
+  return !onlyErrorLike;
 }
 
 export async function fetchAwsStationRaw(
   apiUrlInput: string,
   customProxyInput: string,
   gtsServerBase: string,
-): Promise<{ payload: unknown; via: string } | null> {
+): Promise<{ payload: unknown; via: string }> {
   const apiUrl = (apiUrlInput || DEFAULT_AWS_API_URL).trim();
   const customProxy = (customProxyInput || '').trim();
   const localGtsBase = (gtsServerBase || 'http://localhost:3000').replace(/\/+$/, '');
@@ -1055,35 +1082,39 @@ export async function fetchAwsStationRaw(
     const proxyUrl = customProxy.includes('?')
       ? `${customProxy}&url=${encodeURIComponent(apiUrl)}&${cacheBuster}`
       : `${customProxy}?url=${encodeURIComponent(apiUrl)}&${cacheBuster}`;
-    attempts.push({ label: 'Apps Script Proxy', url: proxyUrl, timeout: 6000 });
+    attempts.push({ label: 'Apps Script Proxy', url: proxyUrl, timeout: AWS_PROXY_TIMEOUT_MS });
   }
 
   // Prioritize same-origin Express proxy (/api/aws-proxy) when hosted by server.ts
   attempts.push({
     label: 'Server Proxy',
     url: `/api/aws-proxy?url=${encodeURIComponent(apiUrl)}&${cacheBuster}`,
-    timeout: 5000,
+    timeout: AWS_PROXY_TIMEOUT_MS,
   });
 
-  if (typeof window !== 'undefined' && (window.location.protocol !== 'https:' || apiUrl.startsWith('https://'))) {
-    attempts.push({ label: 'Koneksi Langsung', url: targetWithBust, timeout: 3500 });
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.protocol !== 'https:' || apiUrl.startsWith('https://'))
+  ) {
+    attempts.push({ label: 'Koneksi Langsung', url: targetWithBust, timeout: AWS_PROXY_TIMEOUT_MS });
   }
 
+  // Fallback CORS proxies (sequential, 8s timeout per attempt)
   attempts.push(
     {
-      label: 'HTTPS Bridge 1',
+      label: 'AllOrigins Proxy',
       url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetWithBust)}`,
-      timeout: 3500,
+      timeout: AWS_PROXY_TIMEOUT_MS,
     },
     {
-      label: 'HTTPS Bridge 2',
-      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(apiUrl)}`,
-      timeout: 3500,
+      label: 'CorsProxy.io',
+      url: `https://corsproxy.io/?url=${encodeURIComponent(targetWithBust)}`,
+      timeout: AWS_PROXY_TIMEOUT_MS,
     },
     {
-      label: 'HTTPS Bridge 3',
-      url: `https://corsproxy.io/?${encodeURIComponent(targetWithBust)}`,
-      timeout: 3500,
+      label: 'CodeTabs Proxy',
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetWithBust)}`,
+      timeout: AWS_PROXY_TIMEOUT_MS,
     },
   );
 
@@ -1095,16 +1126,23 @@ export async function fetchAwsStationRaw(
     });
   }
 
+  const failures: string[] = [];
+
   for (const route of attempts) {
     try {
       const json = await fetchJsonWithTimeout(route.url, route.timeout);
-      if (json && typeof json === 'object') {
+      if (isUsableAwsJsonPayload(json)) {
         return { payload: json, via: route.label };
       }
-    } catch {
-      // Continue to fallback route
+      failures.push(`${route.label} (format tidak sesuai)`);
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : 'gagal';
+      failures.push(`${route.label} (${reason})`);
     }
   }
 
-  return null;
+  const detail = failures.slice(0, 5).join('; ');
+  throw new Error(
+    `Gagal mengambil data AWS dari semua jalur proxy (AllOrigins, CorsProxy.io, CodeTabs). Detail: ${detail}. Coba refresh beberapa saat lagi atau cek pengaturan API/Proxy.`,
+  );
 }

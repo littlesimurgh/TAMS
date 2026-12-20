@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FEEDBACK_ALLOWED_IMAGE_TYPES,
   FEEDBACK_MAX_IMAGE_BYTES,
   submitFeedbackReport,
   type FeedbackCategory,
@@ -126,8 +127,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg('File harus berupa gambar (PNG, JPG, WebP, atau GIF).');
+    if (!FEEDBACK_ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setErrorMsg('Format gambar harus PNG, JPG, WebP, GIF, atau BMP (SVG tidak diizinkan).');
       e.target.value = '';
       return;
     }

@@ -107,7 +107,8 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
   const [webhookInput, setWebhookInput] = useState(webhookUrl);
   const [archiveSheetUrl, setArchiveSheetUrl] = useState<string>(() => {
     try {
-      return (localStorage.getItem(ARCHIVE_SHEET_URL_STORAGE_KEY) || DEFAULT_ARCHIVE_SHEET_URL).trim();
+      const saved = (localStorage.getItem(ARCHIVE_SHEET_URL_STORAGE_KEY) || DEFAULT_ARCHIVE_SHEET_URL).trim();
+      return /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(saved) ? saved : '';
     } catch {
       return DEFAULT_ARCHIVE_SHEET_URL;
     }
@@ -249,7 +250,13 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
       'Sandi METAR',
       'Laporan QAM',
     ];
-    const escCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escCsv = (val: unknown) => {
+      const str = String(val ?? '');
+      const needsFormulaGuard =
+        /^[=+\-@\t\r]/.test(str) && !/^[+-]?\d+(?:[.,]\d+)?$/.test(str.trim());
+      const safe = needsFormulaGuard ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = filteredList.map((r) =>
       [
         r.savedAt,

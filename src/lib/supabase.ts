@@ -179,6 +179,13 @@ export interface FeedbackReportInput {
 }
 
 export const FEEDBACK_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const FEEDBACK_ALLOWED_IMAGE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/bmp',
+]);
 const FEEDBACK_BUCKET_NAME = 'feedback-images';
 
 function sanitizeFileName(rawName: string): string {
@@ -199,8 +206,8 @@ export async function submitFeedbackReport(
 
   if (input.image_file) {
     const file = input.image_file;
-    if (!file.type.startsWith('image/')) {
-      throw new Error('File lampiran harus berupa gambar (PNG, JPG, WebP, dll).');
+    if (!FEEDBACK_ALLOWED_IMAGE_TYPES.has(file.type)) {
+      throw new Error('Format gambar harus PNG, JPG, WebP, GIF, atau BMP (SVG tidak diizinkan).');
     }
     if (file.size > FEEDBACK_MAX_IMAGE_BYTES) {
       throw new Error('Ukuran gambar maksimal 5 MB.');

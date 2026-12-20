@@ -768,24 +768,26 @@ export default function App() {
           overrideProxy ?? awsCustomProxy,
           'http://localhost:3000',
         );
-        if (result) {
-          setAwsRawPayload(result.payload);
-          setAwsViaLabel(result.via);
-          setAwsStatus('online');
-          try {
-            localStorage.setItem(
-              'qam-aws-last-payload-v1',
-              JSON.stringify({ savedAt: Date.now(), payload: result.payload }),
-            );
-          } catch {}
-          const parsed = parseAwsPayload(result.payload, awsWindUnit, parseFloat(config.qfeOffset));
-          if (parsed) recordAwsHistoryPoint(parsed);
-          if (!silent) showToast('Data AWS Tardamu berhasil diperbarui.');
-        } else {
-          setAwsStatus('offline');
-          if (!silent) {
-            showToast('API AWS belum merespons. Cek pengaturan API atau Script Proxy.', 'error');
-          }
+        setAwsRawPayload(result.payload);
+        setAwsViaLabel(result.via);
+        setAwsStatus('online');
+        try {
+          localStorage.setItem(
+            'qam-aws-last-payload-v1',
+            JSON.stringify({ savedAt: Date.now(), payload: result.payload }),
+          );
+        } catch {}
+        const parsed = parseAwsPayload(result.payload, awsWindUnit, parseFloat(config.qfeOffset));
+        if (parsed) recordAwsHistoryPoint(parsed);
+        if (!silent) showToast(`Data AWS Tardamu berhasil diperbarui (${result.via}).`);
+      } catch (err) {
+        setAwsStatus('offline');
+        if (!silent) {
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : 'API AWS belum merespons dari semua proxy. Cek pengaturan API atau Script Proxy.';
+          showToast(msg, 'error');
         }
       } finally {
         isRefreshingAwsRef.current = false;

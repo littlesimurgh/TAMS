@@ -18,16 +18,26 @@ function isSafeAwsProxyTarget(rawUrl: string): URL | null {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return null;
     }
-    const host = parsed.hostname.toLowerCase();
-    // Block loopback, link-local, and RFC1918 private networks
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    // Block loopback, link-local, metadata, IPv6 private/mapped, and RFC1918 private networks
     if (
       host === 'localhost' ||
+      host.endsWith('.localhost') ||
       host === '0.0.0.0' ||
       host === '::1' ||
+      host === '::' ||
+      host.includes(':') || // block literal IPv6 targets (mapped/private/link-local)
+      /^\d+$/.test(host) || // block decimal integer IP obfuscation
+      /^0x[0-9a-f]+$/i.test(host) || // block hex IP obfuscation
+      host.startsWith('0.') ||
       host.startsWith('127.') ||
       host.startsWith('169.254.') ||
       host.startsWith('10.') ||
       host.startsWith('192.168.') ||
+      host.startsWith('100.64.') ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(host)
     ) {
       return null;
@@ -38,8 +48,17 @@ function isSafeAwsProxyTarget(rawUrl: string): URL | null {
   }
 }
 
+const MAX_AWS_PROXY_BYTES = 2 * 1024 * 1024;
+
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
 
   // Server-side proxy for BMKG AWS API (avoids browser Mixed-Content & CORS errors)
@@ -59,6 +78,7 @@ async function startServer() {
     try {
       const response = await fetch(targetUrl.toString(), {
         signal: controller.signal,
+        redirect: 'manual',
         cache: 'no-store',
         headers: {
           Accept: 'application/json, text/plain, */*',
@@ -67,12 +87,28 @@ async function startServer() {
       });
       clearTimeout(timer);
 
+      if (response.status >= 300 && response.status < 400) {
+        res.status(400).json({ error: 'Redirect dari URL target AWS tidak diizinkan.' });
+        return;
+      }
+
       if (!response.ok) {
         res.status(response.status).json({ error: `AWS API returned HTTP ${response.status}` });
         return;
       }
 
+      const contentLength = Number(response.headers.get('content-length') || '0');
+      if (contentLength > MAX_AWS_PROXY_BYTES) {
+        res.status(413).json({ error: 'Respons dari server AWS terlalu besar.' });
+        return;
+      }
+
       const text = await response.text();
+      if (Buffer.byteLength(text, 'utf8') > MAX_AWS_PROXY_BYTES) {
+        res.status(413).json({ error: 'Respons dari server AWS terlalu besar.' });
+        return;
+      }
+
       try {
         const json = JSON.parse(text);
         res.setHeader('Cache-Control', 'no-store');
