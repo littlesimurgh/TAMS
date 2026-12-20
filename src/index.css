@@ -1,0 +1,444 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-wa: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* WhatsApp Light Mode Wallpaper & Outgoing Bubble */
+.wa-wallpaper {
+  background-color: #efeae2;
+  background-image: radial-gradient(#d4ccb9 0.85px, transparent 0.85px);
+  background-size: 18px 18px;
+}
+
+.wa-bubble-out {
+  background-color: #d9fdd3;
+  color: #111b21;
+  position: relative;
+  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.13);
+}
+
+.wa-bubble-out::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 0;
+  height: 0;
+  border-top: 0px solid transparent;
+  border-bottom: 12px solid transparent;
+  border-left: 10px solid #d9fdd3;
+}
+
+/* WhatsApp Dark Mode Wallpaper & Outgoing Bubble */
+.dark .wa-wallpaper {
+  background-color: #0b141a;
+  background-image: radial-gradient(#1c2c35 0.85px, transparent 0.85px);
+  background-size: 18px 18px;
+}
+
+.dark .wa-bubble-out {
+  background-color: #005c4b;
+  color: #e9edef;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.dark .wa-bubble-out::after {
+  border-left-color: #005c4b;
+}
+
+/* Clean summary marker removal */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+/* Dynamic Atmospheric & Cloud Animations for Login Screen */
+@keyframes cloudFloatSlow {
+  0% { transform: translateX(-6%) translateY(0px); }
+  50% { transform: translateX(6%) translateY(-8px); }
+  100% { transform: translateX(-6%) translateY(0px); }
+}
+@keyframes cloudFloatMed {
+  0% { transform: translateX(7%) translateY(0px); }
+  50% { transform: translateX(-7%) translateY(10px); }
+  100% { transform: translateX(7%) translateY(0px); }
+}
+@keyframes cloudFloatFast {
+  0% { transform: translateX(-10%) translateY(4px); }
+  50% { transform: translateX(10%) translateY(-6px); }
+  100% { transform: translateX(-10%) translateY(4px); }
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.9); }
+  50% { opacity: 0.95; transform: scale(1.15); }
+}
+
+.animate-cloud-slow {
+  animation: cloudFloatSlow 28s ease-in-out infinite;
+}
+.animate-cloud-med {
+  animation: cloudFloatMed 22s ease-in-out infinite;
+}
+.animate-cloud-fast {
+  animation: cloudFloatFast 17s ease-in-out infinite;
+}
+.star-twinkle {
+  animation: starTwinkle 4s ease-in-out infinite;
+}
+.star-twinkle-delay {
+  animation: starTwinkle 5.5s ease-in-out 1.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cloud-slow,
+  .animate-cloud-med,
+  .animate-cloud-fast,
+  .star-twinkle,
+  .star-twinkle-delay {
+    animation: none;
+  }
+}
+
+/* Variation 5: Multi-Depth Atmospheric Sky & Parallax Login Stage */
+.font-syne {
+  font-family: "Syne", var(--font-display);
+}
+
+.v5-sky-root {
+  background-color: #0c4a6e;
+  color: #0f172a;
+}
+
+.dark .v5-sky-root {
+  background-color: #030712;
+  color: #f8fafc;
+}
+
+.v5-layer-celestial {
+  background: radial-gradient(circle at 75% 20%, #fff7ed 0%, #bae6fd 25%, #38bdf8 55%, #0284c7 95%);
+}
+
+.dark .v5-layer-celestial {
+  background: radial-gradient(circle at 75% 22%, rgba(224, 242, 254, 0.15) 0%, rgba(14, 23, 42, 0.4) 35%, rgba(3, 7, 18, 0.98) 85%);
+}
+
+.v5-layer-stars {
+  opacity: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 28%, #ffffff 100%, transparent),
+    radial-gradient(1.2px 1.2px at 32% 14%, #bae6fd 100%, transparent),
+    radial-gradient(2px 2px at 45% 42%, #ffffff 100%, transparent),
+    radial-gradient(1px 1px at 62% 18%, #fef08a 100%, transparent),
+    radial-gradient(1.8px 1.8px at 85% 35%, #ffffff 100%, transparent),
+    radial-gradient(1.2px 1.2px at 70% 65%, #93c5fd 100%, transparent),
+    radial-gradient(1.5px 1.5px at 92% 78%, #ffffff 100%, transparent),
+    radial-gradient(1px 1px at 25% 72%, #ffffff 100%, transparent),
+    radial-gradient(2.2px 2.2px at 12% 82%, #ffffff 100%, transparent),
+    radial-gradient(1.2px 1.2px at 52% 88%, #cbd5e1 100%, transparent);
+  background-size: 550px 550px;
+  transition: opacity 0.5s ease;
+}
+
+.dark .v5-layer-stars {
+  opacity: 1;
+}
+
+.v5-celestial-orb {
+  background: radial-gradient(circle, #ffffff 30%, #fef08a 65%, #f59e0b 100%);
+  box-shadow:
+    0 0 60px rgba(253, 224, 71, 0.8),
+    0 0 160px rgba(245, 158, 11, 0.45),
+    0 0 280px rgba(255, 255, 255, 0.3);
+}
+
+.dark .v5-celestial-orb {
+  background: radial-gradient(circle, #ffffff 10%, #e2e8f0 60%, #94a3b8 100%);
+  box-shadow:
+    0 0 45px rgba(255, 255, 255, 0.45),
+    0 0 100px rgba(186, 230, 253, 0.25),
+    inset -8px -8px 20px rgba(15, 23, 42, 0.35);
+}
+
+.v5-clouds-far {
+  background:
+    radial-gradient(ellipse 70% 35% at 20% 75%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(ellipse 65% 30% at 80% 68%, rgba(241, 245, 249, 0.65), transparent);
+}
+
+.dark .v5-clouds-far {
+  background:
+    radial-gradient(ellipse 65% 32% at 30% 78%, rgba(30, 41, 59, 0.55), transparent),
+    radial-gradient(ellipse 55% 28% at 75% 70%, rgba(15, 23, 42, 0.6), transparent);
+}
+
+.v5-clouds-near {
+  background:
+    radial-gradient(ellipse 65% 28% at 15% 94%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(ellipse 85% 36% at 85% 98%, rgba(248, 250, 252, 0.95), transparent);
+}
+
+.dark .v5-clouds-near {
+  background:
+    radial-gradient(ellipse 60% 25% at 15% 92%, rgba(2, 6, 23, 0.85), transparent),
+    radial-gradient(ellipse 80% 32% at 85% 95%, rgba(2, 6, 23, 0.95), transparent);
+}
+
+.v5-hero-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(15, 23, 42, 0.55);
+}
+
+.dark .v5-hero-stroke {
+  -webkit-text-stroke: 1.5px #94a3b8;
+}
+
+.v5-card-terminal::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #0284c7, transparent);
+}
+
+.dark .v5-card-terminal::before {
+  background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+}
+
+/* iOS-style Scroll Wheel / Drum Picker (Light & Dark Mode) */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-popup {
+  animation: fadeInScale 0.2s ease-out forwards;
+}
+
+.wheel-container {
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+  user-select: none;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 50%, #f8fafc 100%);
+}
+
+.dark .wheel-container {
+  background: linear-gradient(180deg, #020617 0%, #0f172a 50%, #020617 100%);
+}
+
+.wheel-scroller {
+  height: 100%;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-top: 33px;
+  padding-bottom: 33px;
+  scroll-behavior: smooth;
+}
+
+.wheel-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #94a3b8;
+  transition: transform 0.15s ease, color 0.15s ease, font-weight 0.15s ease;
+  cursor: pointer;
+}
+
+.dark .wheel-item {
+  color: #475569;
+}
+
+.wheel-item.active {
+  color: #0284c7;
+  font-weight: 700;
+  font-size: 1.05rem;
+  transform: scale(1.06);
+}
+
+.dark .wheel-item.active {
+  color: #38bdf8;
+}
+
+.wheel-highlight-bar {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  right: 6px;
+  height: 30px;
+  transform: translateY(-50%);
+  background-color: rgba(2, 132, 199, 0.08);
+  border-top: 1.5px solid rgba(2, 132, 199, 0.35);
+  border-bottom: 1.5px solid rgba(2, 132, 199, 0.35);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.dark .wheel-highlight-bar {
+  background-color: rgba(56, 189, 248, 0.1);
+  border-top-color: rgba(56, 189, 248, 0.35);
+  border-bottom-color: rgba(56, 189, 248, 0.35);
+}
+
+.wheel-fade-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 0));
+  pointer-events: none;
+  z-index: 10;
+}
+
+.dark .wheel-fade-top {
+  background: linear-gradient(to bottom, rgba(2, 6, 23, 0.95), rgba(2, 6, 23, 0));
+}
+
+.wheel-fade-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: linear-gradient(to top, rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 0));
+  pointer-events: none;
+  z-index: 10;
+}
+
+.dark .wheel-fade-bottom {
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.95), rgba(2, 6, 23, 0));
+}
+
+/* Realistic Wind Vane micro-oscillation & directional airflow streaks */
+@keyframes windVaneFlutterLight {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(1.4deg); }
+  55% { transform: rotate(-1.1deg); }
+  80% { transform: rotate(0.9deg); }
+}
+
+@keyframes windVaneFlutterStrong {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(2.8deg); }
+  45% { transform: rotate(-2.2deg); }
+  70% { transform: rotate(2deg); }
+  88% { transform: rotate(-1.4deg); }
+}
+
+@keyframes windStreamDash {
+  0% {
+    stroke-dashoffset: 36;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    stroke-dashoffset: -36;
+    opacity: 0;
+  }
+}
+
+.wind-vane-flutter-light {
+  transform-origin: 130px 130px;
+  animation: windVaneFlutterLight 4.4s ease-in-out infinite;
+}
+
+.wind-vane-flutter-strong {
+  transform-origin: 130px 130px;
+  animation: windVaneFlutterStrong 2.1s ease-in-out infinite;
+}
+
+.wind-stream-line {
+  stroke-dasharray: 12 24;
+  animation: windStreamDash var(--wind-stream-duration, 2.8s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wind-vane-flutter-light,
+  .wind-vane-flutter-strong,
+  .wind-stream-line,
+  .aws-ticker-track {
+    animation: none;
+  }
+}
+
+/* Smooth seamless marquee ticker for 10-minute AWS observation summary */
+@keyframes awsTickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.aws-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: awsTickerScroll 38s linear infinite;
+  will-change: transform;
+}
+
+.aws-ticker-viewport:hover .aws-ticker-track {
+  animation-play-state: paused;
+}
+
+

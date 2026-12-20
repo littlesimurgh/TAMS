@@ -1,0 +1,8 @@
+{
+  "name": "Tardamu Observatory Room (BETA v.0.1)",
+  "description": "Tools, Helper, Verification and So on.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

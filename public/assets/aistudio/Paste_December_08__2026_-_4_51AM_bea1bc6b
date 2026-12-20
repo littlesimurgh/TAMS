@@ -1,0 +1,1291 @@
+Untuk bagian tab auto gts, tolong ubah menjadi ini
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMKG GTS Auto-Scheduler (Google Sites Edition)</title>
+    <!-- Tailwind CSS untuk tampilan modern dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono untuk keterbacaan optimal -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Animasi halus untuk pop-up simulasi dan notifikasi */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-popup {
+            animation: fadeInScale 0.2s ease-out forwards;
+        }
+
+        /* Styling khusus iOS-style Scroll Wheel / Drum Picker */
+        .wheel-container {
+            position: relative;
+            height: 156px;
+            overflow: hidden;
+            user-select: none;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 50%, #f8fafc 100%);
+        }
+        .wheel-scroller {
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+            padding-top: 56px;
+            padding-bottom: 56px;
+            scroll-behavior: smooth;
+        }
+        .wheel-scroller::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+        .wheel-item {
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            scroll-snap-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: #94a3b8;
+            transition: transform 0.15s ease, color 0.15s ease, font-weight 0.15s ease;
+            cursor: pointer;
+        }
+        .wheel-item.active {
+            color: #0284c7;
+            font-weight: 700;
+            font-size: 1.35rem;
+            transform: scale(1.08);
+        }
+        .wheel-highlight-bar {
+            position: absolute;
+            top: 50%;
+            left: 8px;
+            right: 8px;
+            height: 44px;
+            transform: translateY(-50%);
+            background-color: rgba(2, 132, 199, 0.08);
+            border-top: 1.5px solid rgba(2, 132, 199, 0.35);
+            border-bottom: 1.5px solid rgba(2, 132, 199, 0.35);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        .wheel-fade-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 44px;
+            background: linear-gradient(to bottom, rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 0));
+            pointer-events: none;
+            z-index: 10;
+        }
+        .wheel-fade-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 44px;
+            background: linear-gradient(to top, rgba(248, 250, 252, 0.95), rgba(248, 250, 252, 0));
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6">
+
+    <!-- Kontainer Utama (Ramah Iframe Google Sites) -->
+    <div class="max-w-5xl mx-auto space-y-5">
+
+        <!-- 1. Header & Jam UTC Real-Time -->
+        <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-800">BMKG GTS Auto-Scheduler</h1>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">Google Sites Edition</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-1 text-xs text-slate-500">
+                        <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                            Stasiun Operasional • Siap Jadwal
+                        </span>
+                        <span class="hidden md:inline">• Target: BMKGSoft v2</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Jam Digital UTC & Referensi Lokal -->
+            <div class="w-full sm:w-auto bg-slate-900 text-white rounded-xl px-4 py-2.5 flex flex-row sm:flex-col justify-between items-center sm:items-end border border-slate-800 shadow-inner">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="live-utc-clock" class="font-mono-code text-lg sm:text-xl font-bold tracking-wider text-emerald-400">00:00:00 UTC</span>
+                </div>
+                <div id="live-local-clock" class="text-[11px] text-slate-400 font-mono-code mt-0.5">
+                    Lokal: 00:00:00
+                </div>
+            </div>
+        </header>
+
+        <!-- Grid Utama: Form Input & Scroll Wheel (Kiri) + Antrean Terjadwal (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Kolom Kiri: Pilihan Jenis Sandi, Scroll Wheel Waktu & Input Sandi -->
+            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-sky-600 rounded-full"></span>
+                        Konfigurasi Jadwal Sandi
+                    </h2>
+
+                    <!-- 2. Pilihan Jenis Sandi (Tab/Pill Selector: SYNOP, METAR, TAF) -->
+                    <div class="mb-4">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis Sandi GTS</label>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200" id="sandi-type-selector">
+                            <button type="button" data-type="SYNOP"
+                                class="type-pill-btn py-2 px-3 rounded-lg text-xs font-bold transition bg-sky-600 text-white shadow-xs cursor-pointer">
+                                SYNOP
+                            </button>
+                            <button type="button" data-type="METAR"
+                                class="type-pill-btn py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                METAR
+                            </button>
+                            <button type="button" data-type="TAF"
+                                class="type-pill-btn py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                TAF
+                            </button>
+                        </div>
+                        <p id="sandi-header-hint" class="text-[11px] text-slate-500 mt-1.5">
+                            Header Otomatis: <code class="font-mono-code text-sky-700 font-semibold">SMID63 / SIID73 WATS &bull; AAXX</code>
+                        </p>
+                    </div>
+
+                    <!-- 3. Pemilih Waktu Scroll Wheel (iOS-style Drum Picker) -->
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs font-semibold text-slate-600">Pilih Waktu Kirim (Scroll Wheel)</label>
+                            <button type="button" id="toggle-minute-mode-btn"
+                                class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-50 text-sky-700 border border-slate-200 transition cursor-pointer">
+                                Mode: 30 Menit
+                            </button>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 shadow-inner">
+                            <div class="grid grid-cols-2 divide-x divide-slate-200">
+                                <!-- Kolom Kiri: Scroll Wheel Jam UTC (00 - 23) -->
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-center text-slate-400 py-1 bg-slate-100/80 border-b border-slate-200">
+                                        Jam (UTC)
+                                    </div>
+                                    <div class="wheel-container" id="hour-wheel-container">
+                                        <div class="wheel-fade-top"></div>
+                                        <div class="wheel-highlight-bar"></div>
+                                        <div class="wheel-scroller" id="hour-wheel-scroller"></div>
+                                        <div class="wheel-fade-bottom"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Kolom Kanan: Scroll Wheel Menit UTC (00 / 30 atau 00 - 59) -->
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-center text-slate-400 py-1 bg-slate-100/80 border-b border-slate-200">
+                                        Menit (UTC)
+                                    </div>
+                                    <div class="wheel-container" id="minute-wheel-container">
+                                        <div class="wheel-fade-top"></div>
+                                        <div class="wheel-highlight-bar"></div>
+                                        <div class="wheel-scroller" id="minute-wheel-scroller"></div>
+                                        <div class="wheel-fade-bottom"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Penunjuk Waktu Terpilih dari Wheel -->
+                            <div class="bg-sky-50 border-t border-slate-200 px-3 py-2 flex justify-between items-center">
+                                <span class="text-xs font-medium text-slate-600">Jadwal Terpilih:</span>
+                                <span id="selected-time-display" class="font-mono-code text-sm font-bold text-sky-700 bg-white px-2.5 py-0.5 rounded-lg border border-sky-200 shadow-2xs">
+                                    10:30 UTC
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Form Input Sandi GTS + Auto-Header -->
+                    <div class="mb-4">
+                        <!-- Panel Preview & Kontrol Auto-Header -->
+                        <div class="bg-sky-50/80 border border-sky-200/80 rounded-xl p-2.5 mb-2.5">
+                            <div class="flex flex-wrap justify-between items-center gap-1.5 mb-1.5">
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-900 cursor-pointer select-none">
+                                    <input type="checkbox" id="auto-header-toggle" checked class="rounded text-sky-600 focus:ring-sky-500 cursor-pointer">
+                                    <span>Auto-Header WMO (WATS)</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" id="toggle-utc-day-btn" title="Ganti Tanggal UTC Header (Hari Ini / Besok)"
+                                        class="text-[10px] font-bold px-2 py-0.5 rounded bg-white hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer">
+                                        Tgl UTC: Hari Ini
+                                    </button>
+                                    <button type="button" id="insert-header-btn"
+                                        class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white transition cursor-pointer">
+                                        + Sisipkan Header
+                                    </button>
+                                </div>
+                            </div>
+                            <pre id="live-header-preview" class="font-mono-code text-[11px] text-sky-950 bg-white/90 border border-sky-200/70 rounded-lg px-2.5 py-1.5 whitespace-pre-wrap leading-snug"></pre>
+                        </div>
+
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="sandi-input" class="block text-xs font-semibold text-slate-600">Isi Sandi GTS (Bisa isi badan sandi saja)</label>
+                            <button type="button" id="fill-sample-btn" class="text-[11px] font-semibold text-sky-600 hover:text-sky-800 underline cursor-pointer">
+                                Isi Contoh Lengkap
+                            </button>
+                        </div>
+                        <textarea id="sandi-input" rows="4"
+                            placeholder="Ketik/paste badan sandi saja (header otomatis ditambahkan saat dijadwalkan)&#10;Contoh SYNOP:&#10;97380 32456 10000 10288 20263 30083 40101 58012 81101&#10;  333 56200 81815="
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-mono-code text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none transition"></textarea>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Utama -->
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" id="add-schedule-btn"
+                        class="flex-1 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Tambah ke Antrean Jadwal</span>
+                    </button>
+                    <button type="button" id="test-sim-btn" title="Uji coba pop-up konfirmasi pengiriman sandi BMKGSoft v2"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl border border-slate-300 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>Simulasi Pop-Up Kirim</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 5. Kolom Kanan: Daftar Antrean Jadwal (Queue List) -->
+            <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-emerald-500 rounded-full"></span>
+                        Daftar Antrean Jadwal
+                        <span id="queue-count" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200">0</span>
+                    </h2>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="clear-sent-btn" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition hidden cursor-pointer">
+                            Bersihkan Terkirim
+                        </button>
+                        <button type="button" id="enable-notif-btn" title="Aktifkan Notifikasi Suara & Browser"
+                            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer">
+                            🔔 Aktifkan Alarm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Container List Antrean -->
+                <div id="schedule-list" class="flex-1 space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+            </section>
+        </div>
+
+        <!-- 6. Panel Integrasi & Sinkronisasi ke Tab BMKGSoft v2 (Dapat Disembunyikan / Collapsible) -->
+        <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-slate-700 transition-all">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-semibold mb-1.5">
+                        <span>🔗 Target Otomatisasi: https://bmkgsatu.bmkg.go.id/gts_messages</span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-bold text-white">Hubungkan ke Tab BMKGSoft v2</h2>
+                </div>
+
+                <!-- Tombol Toggle Sembunyikan / Tampilkan Panel -->
+                <button type="button" id="toggle-bridge-panel-btn" aria-expanded="true"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-xs font-semibold text-sky-200 transition cursor-pointer shrink-0">
+                    <svg id="toggle-bridge-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                    <span id="toggle-bridge-label">Sembunyikan Panel Sinkronisasi</span>
+                </button>
+            </div>
+
+            <!-- Konten Panel yang Dapat Disembunyikan -->
+            <div id="bridge-panel-content" class="mt-3 pt-3 border-t border-white/10 space-y-4">
+                <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                    Karena aturan keamanan lintas-domain browser, sinkronkan antrean jadwal di atas ke tab <strong>BMKGSoft v2</strong> menggunakan tombol di bawah. Skrip otomatis akan memantau jam UTC setiap 500ms, mengisi kolom sandi, menekan tombol <strong>Send</strong> utama, dan mengonfirmasi tombol <strong>Send</strong> pada pop-up <em>"Pengiriman Sandi"</em>.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Opsi A: Bookmarklet Drag & Drop -->
+                    <div class="bg-white/10 border border-white/15 rounded-xl p-3.5 flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Opsi A: Bookmarklet (Sekali Pasang)</span>
+                            <p class="text-xs text-slate-300 mt-1 mb-3">
+                                Tarik (<em>drag</em>) tombol di bawah ke <strong>Bookmarks Bar</strong> browser Anda. Buka halaman GTS Messages BMKGSoft v2 lalu klik bookmark tersebut.
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a id="bookmarklet-link" href="#"
+                                class="inline-flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-xl shadow transition cursor-grab active:cursor-grabbing">
+                                <span>⚡ Jalankan Auto-GTS</span>
+                            </a>
+                            <span class="text-[11px] text-slate-400">⬅ Tarik ke Bookmarks Bar</span>
+                        </div>
+                    </div>
+
+                    <!-- Opsi B: Salin Kode Sinkronisasi (Console F12) -->
+                    <div class="bg-white/10 border border-white/15 rounded-xl p-3.5 flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Opsi B: Salin Kode Sinkronisasi (Console F12)</span>
+                            <p class="text-xs text-slate-300 mt-1 mb-3">
+                                Salin skrip berisi seluruh antrean jadwal terbaru Anda, lalu tempel (<em>paste</em>) di tab <strong>Console (F12)</strong> pada halaman BMKGSoft v2.
+                            </p>
+                        </div>
+                        <button type="button" id="copy-sync-script-btn"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-xl shadow transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            <span>Salin Kode Sinkronisasi (Console F12)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panduan Singkat 3 Langkah -->
+                <div class="bg-slate-950/50 border border-white/10 rounded-xl p-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">Panduan Singkat 3 Langkah (Google Sites & BMKGSoft v2)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-300">
+                        <div class="flex items-start gap-2">
+                            <span class="w-5 h-5 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+                            <p><strong>Sematkan ke Google Sites:</strong> Di editor Google Sites, klik <em>Sisipkan &rarr; Sematkan &rarr; Sematkan kode</em>, lalu tempel kode HTML aplikasi ini dan publikasikan.</p>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <span class="w-5 h-5 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+                            <p><strong>Susun Jadwal Sandi:</strong> Pilih jenis sandi (<em>SYNOP / METAR / TAF</em>), putar <em>Scroll Wheel</em> ke jam & menit UTC (misal <code>10:30 UTC</code>), lalu tambahkan ke antrean.</p>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <span class="w-5 h-5 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
+                            <p><strong>Sinkronkan & Jalankan:</strong> Klik <em>Salin Kode Sinkronisasi</em> (atau pakai Bookmarklet), buka <code>bmkgsatu.bmkg.go.id/gts_messages</code>, lalu tempel di Console (F12).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Toast Notification (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Modal Simulasi Pop-up "Pengiriman Sandi" BMKGSoft v2 -->
+    <div id="sim-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl text-center animate-popup border border-slate-200">
+            <!-- Ikon Tanda Seru Oranye persis seperti BMKGSoft v2 -->
+            <div class="w-16 h-16 rounded-full border-4 border-amber-200 text-amber-400 flex items-center justify-center mx-auto mb-4">
+                <span class="text-3xl font-bold">!</span>
+            </div>
+
+            <h3 class="text-xl font-bold text-slate-700 mb-2">Pengiriman Sandi</h3>
+            <p class="text-sm text-slate-500 mb-1">Terdapat 1 sandi yang akan dikirimkan.</p>
+            <p class="text-sm text-slate-500 mb-4">Apakah anda yakin mengirimkan sandi?</p>
+
+            <!-- Preview Sandi & Status Otomatisasi -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-4 text-left">
+                <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1">
+                    <span id="sim-type-label" class="font-bold text-sky-700">Sandi GTS</span>
+                    <span id="sim-step-badge" class="font-semibold text-sky-600">Tahap 1: Klik Send Utama...</span>
+                </div>
+                <pre id="sim-sandi-preview" class="font-mono-code text-xs text-slate-700 whitespace-pre-wrap break-all max-h-24 overflow-y-auto"></pre>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button type="button" id="sim-confirm-send-btn"
+                    class="px-6 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shadow transition cursor-pointer">
+                    Send
+                </button>
+                <button type="button" id="sim-cancel-btn"
+                    class="px-6 py-2.5 rounded-lg border border-rose-300 text-rose-500 hover:bg-rose-50 font-semibold text-sm transition cursor-pointer">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Kunci penyimpanan lokal agar jadwal & preferensi tampilan tersimpan
+            const STORAGE_KEY = 'bmkg_gts_schedules_v2';
+            const BRIDGE_COLLAPSE_KEY = 'bmkg_gts_bridge_collapsed_v1';
+            let schedules = [];
+
+            // State pilihan kategori sandi & waktu dari Scroll Wheel
+            let selectedType = 'SYNOP';
+            let selectedHour = '10';
+            let selectedMinute = '30';
+            let isAllMinutesMode = false; // false = 00 & 30 saja, true = 00..59
+            let useTomorrowUTC = false; // false = tanggal UTC hari ini, true = tanggal UTC besok
+
+            // Konfigurasi metadata tiap jenis sandi GTS (Stasiun Meteorologi Tardamu - WATS / 97380)
+            const SANDI_CONFIG = {
+                SYNOP: {
+                    hint: 'Utama (00,06,12,18): <code class="font-mono-code text-sky-700 font-semibold">SMID63 WATS</code> | Antara (03,09,15,21): <code class="font-mono-code text-sky-700 font-semibold">SIID73 WATS</code>',
+                    placeholder: 'Paste badan sandi SYNOP saja (header SMID63/SIID73 & AAXX otomatis ditambahkan):\n97380 32456 10000 10288 20263 30083 40101 58012 81101\n  333 56200 81815=',
+                    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200'
+                },
+                METAR: {
+                    hint: 'Header Otomatis: <code class="font-mono-code text-emerald-700 font-semibold">SAID40 WATS {DDHHMM}</code> + <code class="font-mono-code text-emerald-700 font-semibold">METAR WATS {DDHHMM}Z</code>',
+                    placeholder: 'Paste isi METAR saja (misal: VRB01KT 6000 FEW015 30/27 Q1011 NOSIG=) atau sandi lengkap:',
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                },
+                TAF: {
+                    hint: 'Header Otomatis: <code class="font-mono-code text-purple-700 font-semibold">FTID40 WATS {DDHHMM}</code> + <code class="font-mono-code text-purple-700 font-semibold">TAF WATS {DDHHMM}Z</code>',
+                    placeholder: 'Paste isi TAF saja (misal: 09006KT 9999 SCT014=) atau sandi TAF lengkap:',
+                    badgeClass: 'bg-purple-100 text-purple-800 border-purple-200'
+                }
+            };
+
+            // Elemen DOM utama
+            const utcClockEl = document.getElementById('live-utc-clock');
+            const localClockEl = document.getElementById('live-local-clock');
+            const sandiInput = document.getElementById('sandi-input');
+            const sandiHeaderHint = document.getElementById('sandi-header-hint');
+            const liveHeaderPreview = document.getElementById('live-header-preview');
+            const autoHeaderToggle = document.getElementById('auto-header-toggle');
+            const toggleUtcDayBtn = document.getElementById('toggle-utc-day-btn');
+            const insertHeaderBtn = document.getElementById('insert-header-btn');
+            const scheduleListEl = document.getElementById('schedule-list');
+            const queueCountEl = document.getElementById('queue-count');
+            const clearSentBtn = document.getElementById('clear-sent-btn');
+            const bookmarkletLink = document.getElementById('bookmarklet-link');
+            const selectedTimeDisplay = document.getElementById('selected-time-display');
+            const hourScroller = document.getElementById('hour-wheel-scroller');
+            const minuteScroller = document.getElementById('minute-wheel-scroller');
+            const toggleMinuteModeBtn = document.getElementById('toggle-minute-mode-btn');
+            const toggleBridgePanelBtn = document.getElementById('toggle-bridge-panel-btn');
+            const toggleBridgeIcon = document.getElementById('toggle-bridge-icon');
+            const toggleBridgeLabel = document.getElementById('toggle-bridge-label');
+            const bridgePanelContent = document.getElementById('bridge-panel-content');
+
+            // 1. Notifikasi Toast (Tanpa alert() bawaan browser)
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const colors = {
+                    info: 'bg-slate-800 text-white border-slate-700',
+                    success: 'bg-emerald-600 text-white border-emerald-500',
+                    warning: 'bg-amber-500 text-slate-950 border-amber-400',
+                    error: 'bg-rose-600 text-white border-rose-500'
+                };
+                toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-xs font-medium pointer-events-auto animate-popup`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3500);
+            }
+
+            // 2. Efek Suara Notifikasi Lembut (Web Audio API tanpa URL eksternal)
+            function playChime() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18); // A5
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.6);
+                } catch (e) {
+                    // Abaikan jika browser memblokir audio sebelum interaksi user
+                }
+            }
+
+            // 3. Logika iOS-Style Scroll Wheel Picker (Jam & Menit UTC)
+            const ITEM_HEIGHT = 44;
+
+            // Menghasilkan Header WMO & Prefix Sandi Otomatis sesuai jenis (SYNOP/METAR/TAF) dan jam UTC
+            function getTargetUTCDate() {
+                const d = new Date();
+                if (useTomorrowUTC) {
+                    d.setUTCDate(d.getUTCDate() + 1);
+                }
+                return d;
+            }
+
+            function buildAutoHeaderLines(type, hh, mm) {
+                const targetDate = getTargetUTCDate();
+                const dd = String(targetDate.getUTCDate()).padStart(2, '0');
+
+                if (type === 'METAR') {
+                    return {
+                        wmoHeader: `SAID40 WATS ${dd}${hh}${mm}`,
+                        secondLinePrefix: `METAR WATS ${dd}${hh}${mm}Z`
+                    };
+                }
+
+                if (type === 'TAF') {
+                    const startDate = new Date(targetDate.getTime());
+                    const startHourNum = (parseInt(hh, 10) + 1) % 24;
+                    if (parseInt(hh, 10) === 23) {
+                        startDate.setUTCDate(startDate.getUTCDate() + 1);
+                    }
+                    const endDate = new Date(startDate.getTime());
+                    endDate.setUTCDate(endDate.getUTCDate() + 1);
+
+                    const vStartDD = String(startDate.getUTCDate()).padStart(2, '0');
+                    const vStartHH = String(startHourNum).padStart(2, '0');
+                    const vEndDD = String(endDate.getUTCDate()).padStart(2, '0');
+
+                    return {
+                        wmoHeader: `FTID40 WATS ${dd}${hh}${mm}`,
+                        secondLinePrefix: `TAF WATS ${dd}${hh}${mm}Z ${vStartDD}${vStartHH}/${vEndDD}${vStartHH}`
+                    };
+                }
+
+                // Default: SYNOP
+                // Jam sinoptik utama (00, 06, 12, 18 UTC) -> SMID63 WATS
+                // Jam sinoptik antara (03, 09, 15, 21 UTC) -> SIID73 WATS
+                const isMainSynop = ['00', '06', '12', '18'].includes(hh);
+                const ttaaii = isMainSynop ? 'SMID63' : 'SIID73';
+                return {
+                    wmoHeader: `${ttaaii} WATS ${dd}${hh}00`,
+                    secondLinePrefix: `AAXX ${dd}${hh}4`
+                };
+            }
+
+            // Menggabungkan header otomatis dengan teks yang diinput user tanpa duplikasi
+            function applyAutoHeaderToText(rawText, type, hh, mm) {
+                const clean = rawText.trim();
+                const { wmoHeader, secondLinePrefix } = buildAutoHeaderLines(type, hh, mm);
+
+                if (!clean) {
+                    return `${wmoHeader}\n${secondLinePrefix}`;
+                }
+
+                const lines = clean.split('\n').map(l => l.trimEnd());
+                const firstLineUpper = lines[0].trim().toUpperCase();
+
+                // Hapus header WMO lama jika user sudah menempelkannya agar ter-update sesuai jadwal wheel
+                if (/^(SAID40|SMID63|SIID73|FTID40)\s+WATS\b/.test(firstLineUpper)) {
+                    lines.shift();
+                }
+
+                const remainingText = lines.join('\n').trim();
+                const remainingUpper = remainingText.toUpperCase();
+
+                if (type === 'SYNOP') {
+                    // Periksa apakah baris AAXX sudah ada di badan sandi
+                    if (/^AAXX\s+\d{5}/m.test(remainingUpper)) {
+                        const updatedBody = remainingText.replace(/^AAXX\s+\d{5}/im, secondLinePrefix);
+                        return `${wmoHeader}\n${updatedBody}`;
+                    }
+                    return `${wmoHeader}\n${secondLinePrefix}\n${remainingText}`;
+                }
+
+                if (type === 'METAR') {
+                    // Jika user sudah menulis METAR WATS DDHHMMZ, perbarui tag waktu; jika hanya badan angin/cuaca, gabungkan
+                    if (/^METAR\s+WATS\s+\d{6}Z\b/i.test(remainingText)) {
+                        const updatedBody = remainingText.replace(/^METAR\s+WATS\s+\d{6}Z/i, secondLinePrefix);
+                        return `${wmoHeader}\n${updatedBody}`;
+                    }
+                    if (/^METAR\b/i.test(remainingText)) {
+                        const withoutPrefix = remainingText.replace(/^METAR\s*(WATS)?\s*/i, '');
+                        return `${wmoHeader}\n${secondLinePrefix} ${withoutPrefix}`;
+                    }
+                    return `${wmoHeader}\n${secondLinePrefix} ${remainingText}`;
+                }
+
+                if (type === 'TAF') {
+                    if (/^TAF\s+WATS\s+\d{6}Z\s+\d{4}\/\d{4}\b/i.test(remainingText)) {
+                        const updatedBody = remainingText.replace(/^TAF\s+WATS\s+\d{6}Z\s+\d{4}\/\d{4}/i, secondLinePrefix);
+                        return `${wmoHeader}\n${updatedBody}`;
+                    }
+                    if (/^TAF\b/i.test(remainingText)) {
+                        const withoutPrefix = remainingText.replace(/^TAF\s*(WATS)?\s*/i, '');
+                        return `${wmoHeader}\n${secondLinePrefix} ${withoutPrefix}`;
+                    }
+                    return `${wmoHeader}\n${secondLinePrefix} ${remainingText}`;
+                }
+
+                return `${wmoHeader}\n${remainingText}`;
+            }
+
+            function updateSelectedTimeUI() {
+                if (selectedTimeDisplay) {
+                    selectedTimeDisplay.textContent = `${selectedHour}:${selectedMinute} UTC`;
+                }
+                const targetDate = getTargetUTCDate();
+                const dd = String(targetDate.getUTCDate()).padStart(2, '0');
+                if (toggleUtcDayBtn) {
+                    toggleUtcDayBtn.textContent = useTomorrowUTC ? `Tgl UTC: ${dd} (Besok)` : `Tgl UTC: ${dd} (Hari Ini)`;
+                }
+
+                if (liveHeaderPreview) {
+                    const { wmoHeader, secondLinePrefix } = buildAutoHeaderLines(selectedType, selectedHour, selectedMinute);
+                    liveHeaderPreview.textContent = `${wmoHeader}\n${secondLinePrefix}`;
+                }
+            }
+
+            function setupWheel(scrollerEl, values, initialValue, onChange) {
+                scrollerEl.innerHTML = values.map(val => `
+                    <div class="wheel-item" data-val="${val}">${val}</div>
+                `).join('');
+
+                const items = Array.from(scrollerEl.querySelectorAll('.wheel-item'));
+
+                function highlightCenterItem() {
+                    const index = Math.round(scrollerEl.scrollTop / ITEM_HEIGHT);
+                    const clampedIndex = Math.max(0, Math.min(items.length - 1, index));
+                    items.forEach((el, idx) => {
+                        el.classList.toggle('active', idx === clampedIndex);
+                    });
+                    const val = values[clampedIndex];
+                    if (val !== undefined) {
+                        onChange(val);
+                        updateSelectedTimeUI();
+                    }
+                }
+
+                // Klik langsung pada angka di wheel untuk memilihnya
+                items.forEach((item, idx) => {
+                    item.addEventListener('click', () => {
+                        scrollerEl.scrollTo({
+                            top: idx * ITEM_HEIGHT,
+                            behavior: 'smooth'
+                        });
+                    });
+                });
+
+                // Dukungan mouse wheel halus per langkah (step)
+                let wheelLock = false;
+                scrollerEl.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    if (wheelLock) return;
+                    wheelLock = true;
+                    const dir = e.deltaY > 0 ? 1 : -1;
+                    const currentIdx = Math.round(scrollerEl.scrollTop / ITEM_HEIGHT);
+                    const nextIdx = Math.max(0, Math.min(items.length - 1, currentIdx + dir));
+                    scrollerEl.scrollTo({
+                        top: nextIdx * ITEM_HEIGHT,
+                        behavior: 'smooth'
+                    });
+                    setTimeout(() => { wheelLock = false; }, 90);
+                }, { passive: false });
+
+                // Dukungan drag menggunakan mouse (klik & geser pada desktop)
+                let isDragging = false;
+                let startY = 0;
+                let startScrollTop = 0;
+
+                scrollerEl.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    startY = e.pageY;
+                    startScrollTop = scrollerEl.scrollTop;
+                    scrollerEl.style.scrollBehavior = 'auto';
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dy = e.pageY - startY;
+                    scrollerEl.scrollTop = startScrollTop - dy;
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    scrollerEl.style.scrollBehavior = 'smooth';
+                    const snapIdx = Math.round(scrollerEl.scrollTop / ITEM_HEIGHT);
+                    scrollerEl.scrollTo({
+                        top: snapIdx * ITEM_HEIGHT,
+                        behavior: 'smooth'
+                    });
+                });
+
+                // Pantau saat scroll / swipe sentuh berlangsung
+                scrollerEl.addEventListener('scroll', highlightCenterItem, { passive: true });
+
+                // Posisikan ke nilai awal
+                const initIdx = Math.max(0, values.indexOf(initialValue));
+                scrollerEl.scrollTop = initIdx * ITEM_HEIGHT;
+                highlightCenterItem();
+            }
+
+            function initWheels() {
+                const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+                setupWheel(hourScroller, hours, selectedHour, (val) => {
+                    selectedHour = val;
+                });
+                renderMinuteWheel();
+            }
+
+            function renderMinuteWheel() {
+                const minutes = isAllMinutesMode
+                    ? Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
+                    : ['00', '30'];
+
+                if (!minutes.includes(selectedMinute)) {
+                    selectedMinute = '00';
+                }
+
+                setupWheel(minuteScroller, minutes, selectedMinute, (val) => {
+                    selectedMinute = val;
+                });
+            }
+
+            toggleMinuteModeBtn.addEventListener('click', () => {
+                isAllMinutesMode = !isAllMinutesMode;
+                toggleMinuteModeBtn.textContent = isAllMinutesMode ? 'Mode: Semua Menit (00-59)' : 'Mode: 30 Menit';
+                renderMinuteWheel();
+                showToast(
+                    isAllMinutesMode
+                        ? 'Menit diubah ke mode lengkap (00 - 59).'
+                        : 'Menit dikembalikan ke kelipatan 30 menit (00 & 30).',
+                    'info'
+                );
+            });
+
+            // 4. Pemilihan Jenis Sandi (SYNOP, METAR, TAF)
+            document.querySelectorAll('.type-pill-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedType = btn.getAttribute('data-type');
+                    document.querySelectorAll('.type-pill-btn').forEach(b => {
+                        const isActive = b === btn;
+                        b.className = isActive
+                            ? 'type-pill-btn py-2 px-3 rounded-lg text-xs font-bold transition bg-sky-600 text-white shadow-xs cursor-pointer'
+                            : 'type-pill-btn py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer';
+                    });
+
+                    const cfg = SANDI_CONFIG[selectedType];
+                    sandiHeaderHint.innerHTML = cfg.hint;
+                    sandiInput.placeholder = cfg.placeholder;
+                    updateSelectedTimeUI();
+                });
+            });
+
+            // Kontrol tombol Tanggal UTC (Hari Ini / Besok) & Sisipkan Header ke Textarea
+            toggleUtcDayBtn.addEventListener('click', () => {
+                useTomorrowUTC = !useTomorrowUTC;
+                updateSelectedTimeUI();
+            });
+
+            insertHeaderBtn.addEventListener('click', () => {
+                sandiInput.value = applyAutoHeaderToText(sandiInput.value, selectedType, selectedHour, selectedMinute);
+                sandiInput.focus();
+                showToast(`Header ${selectedType} (${selectedHour}:${selectedMinute} UTC) disisipkan!`, 'success');
+            });
+
+            // 5. Penyimpanan & Pembaruan Bookmarklet Dinamis
+            function loadSchedules() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    schedules = saved ? JSON.parse(saved) : [];
+                } catch (e) {
+                    schedules = [];
+                }
+            }
+
+            function saveSchedules() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(schedules));
+                } catch (e) {
+                    console.warn('Gagal menyimpan ke localStorage', e);
+                }
+                updateBridgeScripts();
+            }
+
+            // Membuat skrip injeksi untuk tab bmkgsatu.bmkg.go.id/gts_messages
+            function buildInjectionCode() {
+                const pendingData = schedules
+                    .filter(item => !item.sent)
+                    .map(item => ({
+                        type: item.type || 'SYNOP',
+                        timeUTC: item.timeUTC,
+                        sandi: item.sandi,
+                        header: item.header
+                    }));
+
+                const payloadJSON = JSON.stringify(pendingData);
+
+                return `(function(){
+  if(!location.hostname.includes('bmkg.go.id')){
+    alert('Buka halaman https://bmkgsatu.bmkg.go.id/gts_messages terlebih dahulu sebelum menjalankan skrip ini!');
+    return;
+  }
+  const queue = ${payloadJSON};
+  if(!queue.length){
+    alert('Tidak ada jadwal sandi berstatus Menunggu. Tambahkan jadwal di web Google Sites terlebih dahulu.');
+    return;
+  }
+  if(window.__bmkgGtsTimer) clearInterval(window.__bmkgGtsTimer);
+  let oldBox = document.getElementById('bmkg-sync-hud');
+  if(oldBox) oldBox.remove();
+
+  const hud = document.createElement('div');
+  hud.id = 'bmkg-sync-hud';
+  hud.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:999999;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;font-family:sans-serif;font-size:12px;box-shadow:0 10px 25px rgba(0,0,0,0.3);border:1px solid #0284c7;max-width:340px;';
+  hud.innerHTML = '<div style="font-weight:bold;color:#38bdf8;margin-bottom:4px;">⚡ Auto-GTS BMKG Aktif (' + queue.length + ' Jadwal)</div><div id="bmkg-hud-clock" style="font-family:monospace;font-size:14px;font-weight:bold;color:#34d399;">00:00:00 UTC</div><div id="bmkg-hud-info" style="color:#cbd5e1;margin-top:4px;">Memantau jadwal UTC (SYNOP/METAR/TAF)...</div>';
+  document.body.appendChild(hud);
+
+  function setVal(el, val){
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set;
+    setter.call(el, val);
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+    el.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+
+  async function triggerSend(item){
+    const infoEl = document.getElementById('bmkg-hud-info');
+    infoEl.textContent = 'Mengisi sandi [' + item.type + '] ' + item.header + '...';
+    const ta = document.querySelector('textarea');
+    if(!ta){ infoEl.textContent = 'Error: Kolom textarea tidak ditemukan'; return; }
+    setVal(ta, item.sandi);
+    await new Promise(r => setTimeout(r, 600));
+    const btns = Array.from(document.querySelectorAll('button'));
+    const mainSend = btns.find(b => b.textContent.trim().toLowerCase() === 'send' && !b.closest('.swal2-popup,.modal,[role="dialog"]'));
+    if(mainSend) mainSend.click();
+    infoEl.textContent = 'Menunggu pop-up Pengiriman Sandi...';
+    for(let i=0; i<25; i++){
+      await new Promise(r => setTimeout(r, 200));
+      const allSend = Array.from(document.querySelectorAll('button')).filter(b => b.textContent.trim().toLowerCase() === 'send' && b.offsetParent !== null);
+      if(allSend.length > 1){
+        allSend[allSend.length - 1].click();
+        item.done = true;
+        infoEl.textContent = '✅ [' + item.type + '] Terkirim pada ' + item.timeUTC + ' UTC!';
+        return;
+      }
+    }
+    infoEl.textContent = 'Pop-up konfirmasi tidak terdeteksi.';
+  }
+
+  window.__bmkgGtsTimer = setInterval(() => {
+    const now = new Date();
+    const cur = String(now.getUTCHours()).padStart(2,'0') + ':' + String(now.getUTCMinutes()).padStart(2,'0') + ':' + String(now.getUTCSeconds()).padStart(2,'0');
+    const cEl = document.getElementById('bmkg-hud-clock');
+    if(cEl) cEl.textContent = cur + ' UTC';
+    queue.forEach(item => {
+      if(!item.done && item.timeUTC === cur){
+        item.done = true;
+        triggerSend(item);
+      }
+    });
+  }, 500);
+})();`;
+            }
+
+            function updateBridgeScripts() {
+                const code = buildInjectionCode();
+                bookmarkletLink.setAttribute('href', 'javascript:' + encodeURIComponent(code));
+            }
+
+            // 6. Hitung Mundur Menuju Jam UTC Target
+            function getCountdownText(targetTimeUTC, now) {
+                const [th, tm, ts] = targetTimeUTC.split(':').map(Number);
+                const target = new Date(Date.UTC(
+                    now.getUTCFullYear(),
+                    now.getUTCMonth(),
+                    now.getUTCDate(),
+                    th, tm, ts || 0
+                ));
+
+                let diffMs = target.getTime() - now.getTime();
+                if (diffMs < -60000) {
+                    target.setUTCDate(target.getUTCDate() + 1);
+                    diffMs = target.getTime() - now.getTime();
+                }
+
+                if (diffMs <= 0) return '00j 00m 00d';
+
+                const totalSec = Math.floor(diffMs / 1000);
+                const hrs = Math.floor(totalSec / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+                const secs = totalSec % 60;
+                return `${String(hrs).padStart(2, '0')}j ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}d`;
+            }
+
+            // 7. Render Daftar Antrean
+            function renderSchedules() {
+                const now = new Date();
+                queueCountEl.textContent = schedules.length;
+
+                const hasSent = schedules.some(s => s.sent);
+                clearSentBtn.classList.toggle('hidden', !hasSent);
+
+                if (schedules.length === 0) {
+                    scheduleListEl.innerHTML = `
+                        <div class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center">
+                            <p class="text-sm font-semibold text-slate-600">Belum ada antrean jadwal sandi GTS</p>
+                            <p class="text-xs text-slate-400 mt-1">Pilih jenis sandi (SYNOP / METAR / TAF), atur Scroll Wheel UTC, lalu tambahkan ke antrean.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const sorted = [...schedules].sort((a, b) => a.timeUTC.localeCompare(b.timeUTC));
+
+                scheduleListEl.innerHTML = sorted.map(item => {
+                    const typeKey = item.type || 'SYNOP';
+                    const typeBadgeClass = (SANDI_CONFIG[typeKey] && SANDI_CONFIG[typeKey].badgeClass) || SANDI_CONFIG.SYNOP.badgeClass;
+                    const countdown = item.sent ? 'Selesai' : getCountdownText(item.timeUTC, now);
+                    const statusBadgeClass = item.sent
+                        ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-100 text-amber-800 border-amber-200';
+                    const statusBadgeText = item.sent ? '✅ Terkirim' : '⏳ Menunggu';
+
+                    return `
+                        <div class="border ${item.sent ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/70'} rounded-xl p-3 transition hover:border-sky-300">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${typeBadgeClass}">
+                                        ${typeKey}
+                                    </span>
+                                    <span class="font-mono-code text-sm font-bold text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 shadow-2xs">
+                                        ${item.timeUTC.slice(0, 5)} UTC
+                                    </span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusBadgeClass}">
+                                        ${statusBadgeText}
+                                    </span>
+                                    ${!item.sent ? `<span class="countdown-label font-mono-code text-xs font-semibold text-sky-700" data-target="${item.timeUTC}">-${countdown}</span>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    ${item.sent ? `
+                                        <button type="button" data-reset-id="${item.id}" title="Reset Status ke Menunggu"
+                                            class="reset-item-btn text-xs px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-slate-200 font-medium transition cursor-pointer">
+                                            Reset
+                                        </button>
+                                    ` : ''}
+                                    <button type="button" data-sim-id="${item.id}" title="Simulasikan Pop-up Kirim"
+                                        class="sim-item-btn text-xs px-2 py-1 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-slate-200 font-medium transition cursor-pointer">
+                                        Simulasi
+                                    </button>
+                                    <button type="button" data-del-id="${item.id}" title="Hapus Jadwal"
+                                        class="del-item-btn text-xs px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 font-medium transition cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+                            <pre class="font-mono-code text-[11px] text-slate-600 bg-white border border-slate-200/80 rounded-lg p-2 whitespace-pre-wrap break-all max-h-20 overflow-y-auto">${escapeHTML(item.sandi)}</pre>
+                        </div>
+                    `;
+                }).join('');
+
+                // Event listener Hapus, Reset Status, dan Simulasi
+                document.querySelectorAll('.del-item-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = Number(btn.getAttribute('data-del-id'));
+                        schedules = schedules.filter(s => s.id !== id);
+                        saveSchedules();
+                        renderSchedules();
+                        showToast('Jadwal berhasil dihapus.', 'info');
+                    });
+                });
+
+                document.querySelectorAll('.reset-item-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = Number(btn.getAttribute('data-reset-id'));
+                        const item = schedules.find(s => s.id === id);
+                        if (item) {
+                            item.sent = false;
+                            saveSchedules();
+                            renderSchedules();
+                            showToast('Status jadwal direset ke Menunggu.', 'info');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.sim-item-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = Number(btn.getAttribute('data-sim-id'));
+                        const item = schedules.find(s => s.id === id);
+                        if (item) runSimulationModal(item);
+                    });
+                });
+            }
+
+            function escapeHTML(str) {
+                return str.replace(/[&<>'"]/g, tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag]));
+            }
+
+            // 8. Simulasi Interaktif Pop-up BMKGSoft v2 ("Pengiriman Sandi")
+            const simModal = document.getElementById('sim-modal');
+            const simTypeLabel = document.getElementById('sim-type-label');
+            const simSandiPreview = document.getElementById('sim-sandi-preview');
+            const simStepBadge = document.getElementById('sim-step-badge');
+            const simConfirmBtn = document.getElementById('sim-confirm-send-btn');
+            const simCancelBtn = document.getElementById('sim-cancel-btn');
+            let activeSimItem = null;
+            let simAutoTimer = null;
+
+            function runSimulationModal(item) {
+                activeSimItem = item;
+                simTypeLabel.textContent = `Sandi ${item.type || selectedType}`;
+                simSandiPreview.textContent = item.sandi;
+                simStepBadge.textContent = 'Tahap 1: Tombol Send utama diklik...';
+                simStepBadge.className = 'font-semibold text-sky-600';
+                simConfirmBtn.classList.remove('ring-4', 'ring-sky-300');
+
+                simModal.classList.remove('hidden');
+                simModal.classList.add('flex');
+
+                if (simAutoTimer) clearTimeout(simAutoTimer);
+                simAutoTimer = setTimeout(() => {
+                    simStepBadge.textContent = 'Tahap 2: Pop-up muncul → Otomatis klik Send dalam 1.5d...';
+                    simStepBadge.className = 'font-semibold text-amber-600';
+                    simConfirmBtn.classList.add('ring-4', 'ring-sky-300');
+
+                    simAutoTimer = setTimeout(() => {
+                        completeSimulatedSend();
+                    }, 1500);
+                }, 800);
+            }
+
+            function completeSimulatedSend() {
+                if (simAutoTimer) clearTimeout(simAutoTimer);
+                simModal.classList.add('hidden');
+                simModal.classList.remove('flex');
+
+                if (activeSimItem && activeSimItem.id) {
+                    const found = schedules.find(s => s.id === activeSimItem.id);
+                    if (found) {
+                        found.sent = true;
+                        saveSchedules();
+                        renderSchedules();
+                    }
+                }
+                playChime();
+                showToast('✅ Simulasi Berhasil: Sandi dikonfirmasi & terkirim!', 'success');
+            }
+
+            simConfirmBtn.addEventListener('click', completeSimulatedSend);
+            simCancelBtn.addEventListener('click', () => {
+                if (simAutoTimer) clearTimeout(simAutoTimer);
+                simModal.classList.add('hidden');
+                simModal.classList.remove('flex');
+                showToast('Pengiriman dibatalkan.', 'warning');
+            });
+
+            // 9. Event Listener Form & Tombol Utama
+            document.getElementById('fill-sample-btn').addEventListener('click', () => {
+                if (selectedType === 'METAR') {
+                    sandiInput.value = applyAutoHeaderToText(
+                        'VRB01KT 6000 FEW015 30/27 Q1011 NOSIG=',
+                        'METAR',
+                        selectedHour,
+                        selectedMinute
+                    );
+                } else if (selectedType === 'TAF') {
+                    sandiInput.value = applyAutoHeaderToText(
+                        '09006KT 9999 SCT014=',
+                        'TAF',
+                        selectedHour,
+                        selectedMinute
+                    );
+                } else {
+                    const bodySynop = selectedHour === '15'
+                        ? '97380 32456 10000 10302 20258 30096 40114 50007 81101\n  333 56200 81815='
+                        : '97380 32456 10000 10288 20263 30083 40101 58012 81101\n  333 56200 81815=';
+                    sandiInput.value = applyAutoHeaderToText(bodySynop, 'SYNOP', selectedHour, selectedMinute);
+                }
+            });
+
+            document.getElementById('add-schedule-btn').addEventListener('click', () => {
+                const rawSandi = sandiInput.value.trim();
+
+                if (!rawSandi) {
+                    showToast('Kolom Sandi GTS masih kosong!', 'error');
+                    sandiInput.focus();
+                    return;
+                }
+
+                // Gabungkan header otomatis jika opsi Auto-Header WMO dicentang
+                const finalSandi = autoHeaderToggle.checked
+                    ? applyAutoHeaderToText(rawSandi, selectedType, selectedHour, selectedMinute)
+                    : rawSandi;
+
+                const timeUTC = `${selectedHour}:${selectedMinute}:00`;
+                const header = finalSandi.split('\n')[0].trim().slice(0, 28);
+
+                schedules.push({
+                    id: Date.now(),
+                    type: selectedType,
+                    timeUTC,
+                    sandi: finalSandi,
+                    header,
+                    sent: false
+                });
+
+                sandiInput.value = '';
+                saveSchedules();
+                renderSchedules();
+                showToast(`Jadwal [${selectedType}] ${header} (${selectedHour}:${selectedMinute} UTC) ditambahkan!`, 'success');
+            });
+
+            document.getElementById('test-sim-btn').addEventListener('click', () => {
+                const fallbackBodies = {
+                    SYNOP: '97380 32456 10000 10288 20263 30083 40101 58012 81101\n  333 56200 81815=',
+                    METAR: 'VRB01KT 6000 FEW015 30/27 Q1011 NOSIG=',
+                    TAF: '09006KT 9999 SCT014='
+                };
+                const raw = sandiInput.value.trim() || fallbackBodies[selectedType];
+                const sampleSandi = autoHeaderToggle.checked
+                    ? applyAutoHeaderToText(raw, selectedType, selectedHour, selectedMinute)
+                    : raw;
+                runSimulationModal({ id: null, type: selectedType, sandi: sampleSandi });
+            });
+
+            clearSentBtn.addEventListener('click', () => {
+                schedules = schedules.filter(s => !s.sent);
+                saveSchedules();
+                renderSchedules();
+                showToast('Jadwal yang sudah terkirim dibersihkan.', 'info');
+            });
+
+            const enableNotifBtn = document.getElementById('enable-notif-btn');
+            if (enableNotifBtn) {
+                enableNotifBtn.addEventListener('click', () => {
+                    playChime();
+                    if ('Notification' in window && Notification.permission !== 'granted') {
+                        Notification.requestPermission().then(perm => {
+                            if (perm === 'granted') {
+                                showToast('Notifikasi suara & browser aktif!', 'success');
+                            } else {
+                                showToast('Notifikasi suara aktif.', 'info');
+                            }
+                        });
+                    } else {
+                        showToast('Notifikasi suara & browser sudah aktif!', 'success');
+                    }
+                });
+            }
+
+            // Salin Skrip Sinkronisasi ke Clipboard (menggunakan execCommand agar aman di iframe Google Sites)
+            document.getElementById('copy-sync-script-btn').addEventListener('click', () => {
+                const code = buildInjectionCode();
+                const tempArea = document.createElement('textarea');
+                tempArea.value = code;
+                tempArea.style.position = 'fixed';
+                tempArea.style.left = '-9999px';
+                document.body.appendChild(tempArea);
+                tempArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Kode sinkronisasi disalin! Tempel di Console (F12) tab BMKGSoft v2.', 'success');
+                } catch (err) {
+                    showToast('Gagal menyalin otomatis. Gunakan tombol Bookmarklet.', 'error');
+                }
+                document.body.removeChild(tempArea);
+            });
+
+            bookmarkletLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                showToast('Tarik (drag) tombol ini ke Bookmarks Bar browser Anda, lalu klik saat berada di tab BMKGSoft v2.', 'info');
+            });
+
+            // Toggle Buka/Tutup Panel Target Otomatisasi & Sinkronisasi
+            function applyBridgePanelState(isCollapsed) {
+                if (isCollapsed) {
+                    bridgePanelContent.classList.add('hidden');
+                    toggleBridgePanelBtn.setAttribute('aria-expanded', 'false');
+                    toggleBridgeLabel.textContent = 'Tampilkan Panel Sinkronisasi';
+                    toggleBridgeIcon.style.transform = 'rotate(180deg)';
+                } else {
+                    bridgePanelContent.classList.remove('hidden');
+                    toggleBridgePanelBtn.setAttribute('aria-expanded', 'true');
+                    toggleBridgeLabel.textContent = 'Sembunyikan Panel Sinkronisasi';
+                    toggleBridgeIcon.style.transform = 'rotate(0deg)';
+                }
+            }
+
+            function initBridgePanelToggle() {
+                let isCollapsed = false;
+                try {
+                    isCollapsed = localStorage.getItem(BRIDGE_COLLAPSE_KEY) === 'true';
+                } catch (e) {
+                    isCollapsed = false;
+                }
+                applyBridgePanelState(isCollapsed);
+
+                toggleBridgePanelBtn.addEventListener('click', () => {
+                    const nextState = !bridgePanelContent.classList.contains('hidden');
+                    applyBridgePanelState(nextState);
+                    try {
+                        localStorage.setItem(BRIDGE_COLLAPSE_KEY, String(nextState));
+                    } catch (e) {
+                        // Abaikan jika storage dibatasi
+                    }
+                });
+            }
+
+            // 10. Loop Waktu UTC Real-Time (Setiap 1 Detik)
+            function updateClockAndCheckQueue() {
+                const now = new Date();
+                const uh = String(now.getUTCHours()).padStart(2, '0');
+                const um = String(now.getUTCMinutes()).padStart(2, '0');
+                const us = String(now.getUTCSeconds()).padStart(2, '0');
+                const currentUTC = `${uh}:${um}:${us}`;
+
+                utcClockEl.textContent = `${currentUTC} UTC`;
+
+                const lh = String(now.getHours()).padStart(2, '0');
+                const lm = String(now.getMinutes()).padStart(2, '0');
+                const ls = String(now.getSeconds()).padStart(2, '0');
+                localClockEl.textContent = `Waktu Lokal: ${lh}:${lm}:${ls}`;
+
+                document.querySelectorAll('.countdown-label').forEach(el => {
+                    const target = el.getAttribute('data-target');
+                    if (target) {
+                        el.textContent = `-${getCountdownText(target, now)}`;
+                    }
+                });
+
+                schedules.forEach(item => {
+                    if (!item.sent && item.timeUTC === currentUTC) {
+                        playChime();
+                        if ('Notification' in window && Notification.permission === 'granted') {
+                            new Notification(`Waktunya Kirim ${item.type || 'GTS'}!`, {
+                                body: `Jadwal ${item.timeUTC} UTC (${item.header}) telah tiba.`
+                            });
+                        }
+                        runSimulationModal(item);
+                    }
+                });
+            }
+
+            // Inisialisasi Aplikasi
+            loadSchedules();
+            initWheels();
+            initBridgePanelToggle();
+            updateBridgeScripts();
+            renderSchedules();
+            updateClockAndCheckQueue();
+            setInterval(updateClockAndCheckQueue, 1000);
+        })();
+    </script>
+</body>
+</html>
